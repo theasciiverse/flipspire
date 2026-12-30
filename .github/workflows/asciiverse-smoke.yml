@@ -1,4 +1,4 @@
-# Installs a release through av and starts it on the six machines hub's smoke (all six targets)
+# Installs a release through av and starts it on the six machines hub's smoke
 # test uses and plays a whole game, before the title is in the public catalog. Afterwards
 # hub's own smoke workflow does this. By hand: -f tag=v1.1.0-av.1
 
