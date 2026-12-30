@@ -162,7 +162,7 @@ class Game:
         time.sleep(0.2)
         before = len(self.logged("table"))
         self.key("enter")
-        self.wait(name, lambda: len(self.logged("table")) > before and self.shows("FLIPSPIRE | " + name.upper())
+        self.wait(name, lambda: len(self.logged("table")) > before and self.shows("FLIPSPIRE | " + ("THE FIRST TABLE" if name == "Flipspire" else name.upper()))
                   and self.shows("↑ pull"), 5)
         time.sleep(0.3)
 

@@ -60,7 +60,7 @@ def play(s,S,kind):
   watch(g,paused,(h,w))
   if g.over and not recorded:note=S['SAVED'] if save_records(g) else S['NOT_SAVED'];recorded=True;best=max(best,g.scores[0])
   pen=Pen(s,*board(h,w))
-  put(s,0,2,'FLIPSPIRE | '+kind.NAME.upper(),color(kind.INK,True))
+  put(s,0,2,'FLIPSPIRE | '+('THE FIRST TABLE' if kind.ID=='flipspire' else kind.NAME.upper()),color(kind.INK,True))
   put(s,1,2,S['HUD'].format(score=g.scores[0],used=g.used[0]),color(3,True))
   put(s,2,2,S['BEST'].format(best=best),color(2))
   paint(g,pen,trail,left,right)

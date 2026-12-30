@@ -260,7 +260,7 @@ class PictureTests(unittest.TestCase):
         for n, (a, b) in enumerate(zip(both["ncurses"][:-1], both["ours"][:-1])):
             self.assertEqual(a, b, f"after step {n}")
         text = "\n".join("".join(c[0] for c in row) for row in both["ours"][3])
-        for part in ("FLIPSPIRE | FLIPSPIRE", "PAUSED", "║", "═", "▼▼▼", "╭", "●", "━"):
+        for part in ("FLIPSPIRE | THE FIRST TABLE", "PAUSED", "║", "═", "▼▼▼", "╭", "●", "━"):
             self.assertIn(part, text)
 
 
