@@ -97,8 +97,8 @@ print("--- a whole game")
 game.key("r")
 game.wait("a new game", lambda: game.see()["ball"] == 0 and game.see()["score"] == 0 and game.see()["used"] == 0, 5)
 balls = flipped = 0
-while not game.see()["over"]:
-    if not game.see()["ball"]:
+while not (now := game.see())["over"]:  # one look for both, or the game could end in between
+    if not now["ball"]:
         assert balls < 6, "three balls, each saved at most once"
         game.launch((0.3, 0.6, 0.9)[balls % 3])
         balls += 1
