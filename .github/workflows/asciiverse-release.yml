@@ -6,7 +6,7 @@
 # Tags look like v1.1.0-av.1: upstream's version, then our packaging release;
 # session.py's VERSION is the same without the v. Nuitka compiles the game and
 # puts Python beside it; it can't cross-compile, so every target has a runner of
-# its own. To try the builds without a release:
+# its own. To try the builds first, without a release:
 #   gh workflow run asciiverse-release.yml -f tag=asciiverse
 
 name: asciiverse-release
