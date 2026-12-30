@@ -3,6 +3,7 @@ which curses, where ncurses finds its terminals, a quick Esc, and an end when
 the terminal is gone."""
 import locale
 import os
+import select
 import signal
 import sys
 
@@ -37,6 +38,18 @@ def prepare():
             break
 
 
+def gone():
+    """Whether the terminal has closed. A Mac still calls a closed one a terminal,
+    and tells of its end only when asked for input."""
+    if WINDOWS:
+        return False
+    if not os.isatty(0):
+        return True
+    ask = select.poll()
+    ask.register(0, select.POLLIN)
+    return any(event & (select.POLLHUP | select.POLLERR | select.POLLNVAL) for _, event in ask.poll(0))
+
+
 def stop(*_):
     raise SystemExit(143)
 
@@ -54,7 +67,7 @@ class Screen:
         key = self.window.getch()
         if key != -1:
             log.debug("key %s", key)
-        elif not WINDOWS and not os.isatty(0):
+        elif gone():
             # without this a game that outlives its terminal would draw as fast as it can, for ever
             raise EOFError("the terminal is gone")
         return key
