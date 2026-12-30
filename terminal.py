@@ -19,6 +19,8 @@ else:
 def prepare():
     """Before curses starts."""
     signal.signal(signal.SIGTERM, stop)
+    # Ctrl+C ends the game also where a script started it in the background and left that ignored
+    signal.signal(signal.SIGINT, signal.default_int_handler)
     if WINDOWS:
         return
     # ncurses waits this long after Esc for the rest of an arrow key; its own default is a second
