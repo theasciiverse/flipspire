@@ -6,7 +6,7 @@ e7394b6 (October 19, 2026), version 1.1.0 by its `app-version.json`, untagged. T
 `asciiverse` branch carries the changes below. The look, the idea and the keys are the
 original's.
 
-## The table
+## The tables
 
 In the original no ball could score: every launch was the same and ended between the
 flippers, a flipper gave each ball one fixed speed, and a ball could tremble between
@@ -19,7 +19,12 @@ the resting flippers for ever.
 - Plunger: Up pulls, Up lets go; the bar shows how hard.
 - All four targets give 1000 more. A ball lost early comes back once.
 - Fits 80x24.
-- `play_bots.py` plays whole games without a screen, to judge the table.
+- Seven more tables, all ours: The Print Shop, The Brickyard, The Clock Tower, The
+  Carousel, Moon Base, Thunderstorm, and Upstairs, Downstairs. A menu to choose from, in
+  which the chosen table plays by itself; T goes back to it. Each table keeps its own best
+  score; the first one's stays where upstream has it in the file.
+- The code is in `physics.py` (upstream's table and the ball), `tables.py`, `screen.py` and
+  `bot.py`; `play_bots.py` plays whole games without a screen, to judge the tables.
 
 ## Code
 
@@ -40,8 +45,8 @@ the resting flippers for ever.
   set (`LANG=C`). The ncurses in the archive also looks in the folders where Debian and
   others keep their terminals.
 - **Records** (`flipspire.py`): saving works on Windows, which has no `O_NOFOLLOW`; before,
-  the end of the first game would have ended the program there. They are read once and
-  not in every frame. Only a records file that is a link itself is refused, no longer one
+  the end of the first game would have ended the program there. They are no longer read
+  from disk in every frame. Only a records file that is a link itself is refused, no longer one
   in a folder reached through a link, which is normal on macOS and some Linux systems.
 - **Records folder** (`session.py`, new): `$XDG_DATA_HOME` counts, macOS and Windows use
   their own places. On Linux it is upstream's `~/.local/share/flipspire`.
@@ -71,7 +76,7 @@ The game makes no sound, opens no connections and looks for no updates.
 - `asciiverse/record-preview.py` (new): the catalog preview.
 - `asciiverse/flipspire.toml`, `.md`, `.cast` (new): the catalog manifest, store page and
   preview.
-- `README.md` is ours, upstream's is `README.upstream.md`; `test_edition.py`, `CLAUDE.md`,
-  `PATCHES.md` and `.gitignore` are new. Upstream's compiled `__pycache__` files are gone.
+- `README.md` is ours, upstream's is `README.upstream.md`; `test_edition.py`, `test_tables.py`,
+  `CLAUDE.md`, `PATCHES.md` and `.gitignore` are new. Upstream's compiled `__pycache__` files are gone.
 - `app-store.sh` and `app-version.json`, for upstream's own app store on the Raspberry Pi,
   stay in the repository and are not in the archives.

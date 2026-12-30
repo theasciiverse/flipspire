@@ -48,7 +48,7 @@ def picture(program):
     """Seconds until the game has drawn, the temporary files while it runs,
     those left after its end, and after it was killed."""
     game = Game(program, tempfile.mkdtemp())
-    while not any("FLIPSPIRE" in text for _, text in list(game.output)):
+    while not any("F L I P S P I R E" in text for _, text in list(game.output)):
         assert game.alive() and time.time() < game.started + 120, "it doesn't start"
         time.sleep(0.005)
     taken = time.time() - game.started
@@ -62,7 +62,7 @@ def picture(program):
 
 def killed(program):
     game = Game(program, tempfile.mkdtemp())
-    game.wait("it runs", lambda: game.logged("state"))
+    game.wait("it runs", lambda: game.logged("menu"))
     if WINDOWS:
         subprocess.run(["taskkill", "/F", "/IM", NAME], capture_output=True)
     else:

@@ -35,7 +35,6 @@ class RecordTests(unittest.TestCase):
         self.addCleanup(folder.cleanup)
         self.path = Path(folder.name) / "new" / "records.json"
         self.enterContext(patch.object(flipspire, "RECORDS", self.path))
-        flipspire.CACHE.clear()
         self.table = flipspire.Table()
 
     def test_without_nofollow(self):
@@ -54,12 +53,6 @@ class RecordTests(unittest.TestCase):
             self.assertTrue(flipspire.save_records(self.table))
             self.assertEqual(flipspire.load_records()["best"], best)
         self.assertEqual(flipspire.load_records()["matches"], 3)
-
-    def test_read_once(self):
-        with patch.object(flipspire, "read_records", wraps=flipspire.read_records) as read:
-            for _ in range(100):
-                flipspire.load_records()
-            self.assertEqual(read.call_count, 1)
 
     def test_broken_file(self):
         self.path.parent.mkdir()
@@ -106,8 +99,12 @@ class TranslationTests(unittest.TestCase):
 
 class WincursesTests(unittest.TestCase):
     def test_has_everything_the_game_uses(self):
-        for name in ("flipspire.py", "ui.py", "terminal.py"):
-            for node in ast.walk(ast.parse((HERE / name).read_text(encoding="utf-8"))):
+        for path in HERE.glob("*.py"):
+            name, text = path.name, path.read_text(encoding="utf-8")
+            if name.startswith(("test_", "wincurses", "terminal", "ui")):
+                continue
+            self.assertNotRegex(text, r"(?m)^\s*(import|from) (.*, *)?curses\b", f"{name} must take curses from ui")
+            for node in ast.walk(ast.parse(text)):
                 if isinstance(node, ast.Attribute) and isinstance(node.value, ast.Name) and node.value.id == "curses":
                     self.assertTrue(hasattr(wincurses, node.attr), f"{name} uses curses.{node.attr}")
 
@@ -256,13 +253,14 @@ class PictureTests(unittest.TestCase):
         return seen
 
     def test_same_picture(self):
-        # a space, so that nothing moves; a small window; a big one; and Esc
-        steps = [b" ", (60, 20), (120, 40), (80, 24), b"\x1b"]
+        # the first table and a space, so that nothing moves; a small window; a big one; two
+        # more tables on which nothing moves by itself, the second with 256 colors; and Esc
+        steps = [b"\r ", (60, 20), (120, 40), (80, 24), b"t8\r ", b"t2\r ", b"\x1b"]
         both = {which: self.play(which, 80, 24, steps) for which in ("ncurses", "ours")}
         for n, (a, b) in enumerate(zip(both["ncurses"][:-1], both["ours"][:-1])):
             self.assertEqual(a, b, f"after step {n}")
         text = "\n".join("".join(c[0] for c in row) for row in both["ours"][3])
-        for part in ("FLIPSPIRE", "PAUSED", "║", "═", "▼▼▼", "╭", "●", "━"):
+        for part in ("FLIPSPIRE | FLIPSPIRE", "PAUSED", "║", "═", "▼▼▼", "╭", "●", "━"):
             self.assertIn(part, text)
 
 

@@ -10,7 +10,7 @@ import sys
 import time
 
 COLOR_BLACK, COLOR_RED, COLOR_GREEN, COLOR_YELLOW, COLOR_BLUE, COLOR_MAGENTA, COLOR_CYAN, COLOR_WHITE = range(8)
-COLORS, COLOR_PAIRS = 8, 256
+COLORS, COLOR_PAIRS = 256, 256
 A_NORMAL = 0
 A_STANDOUT, A_UNDERLINE, A_REVERSE, A_BLINK, A_DIM, A_BOLD = (1 << bit for bit in (16, 17, 18, 19, 20, 21))
 SGR = ((A_BOLD, "1"), (A_DIM, "2"), (A_UNDERLINE, "4"), (A_BLINK, "5"), (A_REVERSE | A_STANDOUT, "7"))
@@ -63,7 +63,7 @@ def curs_set(visible):
 def style(attr):
     front, back = pairs.get(attr >> 8 & 0xFF, (-1, -1))
     codes = ["0"] + [code for bits, code in SGR if attr & bits]
-    codes += [str(30 + front)] * (front >= 0) + [str(40 + back)] * (back >= 0)
+    codes += [str(base + shade) if shade < 8 else f"{base + 8};5;{shade}" for base, shade in ((30, front), (40, back)) if shade >= 0]
     return f"\x1b[{';'.join(codes)}m"
 
 

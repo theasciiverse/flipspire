@@ -1,13 +1,15 @@
 #!/usr/bin/env python3
-"""Records the catalog preview, asciiverse/flipspire.cast (hub/RECORDING.md): a
-ball at 80x24, kept in play by a quick pair of flippers.
+"""Records the catalog preview, asciiverse/flipspire.cast (hub/RECORDING.md): past
+the tables in the menu, then a ball on three of them at 80x24, kept in play by a
+quick pair of flippers.
 
     python3 asciiverse/record-preview.py out/flipspire [out.cast]
 
-Plays four games at a time until one of them is right: a pull of the plunger, a
-long first ball, all four targets. Needs pyte and ptyprocess.
+Plays twelve takes, four at a time, and keeps the one with the best scores; a lost
+ball halves its table's score. About two and a half minutes. Needs pyte and ptyprocess.
 """
 import json
+import math
 import os
 import random
 import sys
@@ -22,46 +24,51 @@ if program.endswith(".py"):
     program = [sys.executable, program]
 here = os.path.dirname(os.path.abspath(__file__))
 target = sys.argv[2] if len(sys.argv) > 2 else os.path.join(here, "flipspire.cast")
-LONGEST = 45
+SHOW = ((3, "The Brickyard", 12), (4, "The Clock Tower", 11), (7, "Thunderstorm", 12))  # number, name, seconds of play
 
 
 def take(results):
     game = Game(program, tempfile.mkdtemp(), log="trace")
-    game.wait("the table", lambda: game.logged("state"))
-    time.sleep(1.2)
-    game.launch(random.uniform(0.3, 0.9))
-    bonus = None
-    while time.time() < game.started + LONGEST:
-        see = game.see()
-        if see["used"] == 1 and not see["ball"] and "pulled" in see:
-            break
-        if bonus is None and game.shows("All four targets! +1000"):
-            bonus = time.time() - game.started
-        if side := flips(see):
-            game.key(side)
-            time.sleep(0.12)
-        time.sleep(0.01)
-    end = time.time() - game.started - 0.3
-    score = int(game.see()["score"])
-    print(f"         take: {end:.0f} s, {score} points, all four targets at {bonus or 0:.0f} s", flush=True)
+    game.wait("the menu", lambda: game.shows("PICK A TABLE"))
+    time.sleep(1.3)
+    for _ in range(8):  # past all the tables and back to the first
+        game.key("down")
+        time.sleep(0.75)
+    marks, scores = [], []
+    for number, name, seconds in SHOW:
+        if marks:
+            game.key("t")
+            time.sleep(0.5)
+        game.choose(number, name)
+        game.launch(random.uniform(0.3, 0.9))
+        marks.append(round(time.time() - game.started, 1))
+        until = time.time() + seconds
+        lost = 0
+        while time.time() < until:
+            see = game.see()
+            if not see["ball"]:
+                lost += 1
+                game.launch(random.uniform(0.3, 0.9))
+            if side := flips(see):
+                game.key(side)
+                time.sleep(0.12)
+            time.sleep(0.01)
+        scores.append(int(game.see()["score"]) // (1 + lost))
+    end = time.time() - game.started
+    print(f"         take: {end:.0f} s, tables at {marks}, scores {scores}", flush=True)
     game.stop()
-    results.append((bonus is not None and 15 < bonus and end - bonus > 4, score, bonus, end, game))
+    results.append((math.prod(scores), scores, end, game))
 
 
-for _ in range(12):
-    results = []
+results = []
+for _ in range(3):
     takes = [threading.Thread(target=take, args=(results,)) for _ in range(4)]
     for one in takes:
         one.start()
         time.sleep(0.3)
     for one in takes:
         one.join()
-    good = sorted((r for r in results if r[0]), key=lambda r: r[1])
-    if good:
-        break
-else:
-    sys.exit("none of the takes was right")
-_, score, bonus, end, game = good[-1]
+_, scores, end, game = max(results, key=lambda result: result[0])
 
 header = {"version": 3, "term": {"cols": 80, "rows": 24, "type": "xterm-256color"},
           "timestamp": int(time.time()), "idle_time_limit": 2.0,
@@ -74,4 +81,4 @@ with open(target, "w", encoding="utf-8") as file:
         if at <= end:
             file.write(json.dumps([round(at - before, 3), "o", text], ensure_ascii=False) + "\n")
             before = at
-print(f"{target}: {end:.0f} s, {score} points, {os.path.getsize(target) / 1e6:.2f} MB")
+print(f"{target}: {end:.0f} s, scores {scores}, {os.path.getsize(target) / 1e6:.2f} MB")

@@ -15,17 +15,20 @@ import time
 from pathlib import Path
 
 VERSION = "1.1.0-av.1"
-HELP = """Flipspire, solo pinball in the terminal. Three balls, best score kept.
+HELP = """Flipspire, solo pinball in the terminal. Eight tables, three balls, best scores kept.
 
   flipspire            play (70x24 or larger)
   flipspire --help     this text
   flipspire --version  the version
 
-Keys:
+In the menu Up and Down (or 1 to 8) choose a table and Enter plays it.
+
+Keys on a table:
   Up             pull the plunger; Up again lets go, the bar shows how hard
   Left, Right    the flippers; a tap lifts one briefly, holding the key keeps it up
   Space          pause
   R              new game
+  T              back to the tables
   Q or Esc       quit"""
 
 log = logging.getLogger("flipspire")
@@ -73,7 +76,7 @@ class Watch:
     def __call__(self, table, paused, size):
         if not log.isEnabledFor(logging.INFO):
             return
-        now = {"ball": int(table.ball), "used": table.used[0], "score": table.scores[0], "over": int(table.over),
+        now = {"on": table.ID, "ball": int(table.ball), "used": table.used[0], "score": table.scores[0], "over": int(table.over),
                "paused": int(paused)}
         if now != self.before:
             log.info("table %s", " ".join(f"{key}={value}" for key, value in now.items()))

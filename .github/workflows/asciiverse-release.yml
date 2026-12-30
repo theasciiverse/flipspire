@@ -59,7 +59,7 @@ jobs:
         run: |
           case "$TAG" in *-av.*) python -c 'import os, session; assert "v" + session.VERSION == os.environ["TAG"], session.VERSION' ;; esac
           python -m pip install -q pyte ptyprocess
-          python -m unittest test_flipperduet test_edition
+          python -m unittest test_flipperduet test_tables test_edition
       - name: Build
         run: |
           if [ "$RUNNER_OS" = Linux ]; then sh asciiverse/build-linux.sh; else sh asciiverse/build.sh; fi

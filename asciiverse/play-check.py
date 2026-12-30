@@ -1,6 +1,6 @@
-"""Plays Flipspire on any system: the first picture, the flippers, pause, small
-and large windows, a whole game with its record, and every way out, also a
-terminal that closes. Fails when something is not what it should be. For the
+"""Plays Flipspire on any system: the menu, the first table with its flippers,
+pause, small and large windows and a whole game with its record, a ball on every
+other table, and every way out, also a terminal that closes. Fails when something is not what it should be. For the
 workflows, and for a look before a release; about a minute:
 
     python play-check.py PATH/TO/flipspire
@@ -27,8 +27,12 @@ def new_home():
     return tempfile.mkdtemp(prefix="flipspire-check-")
 
 
+TABLES = ("Flipspire", "The Print Shop", "The Brickyard", "The Clock Tower", "The Carousel", "Moon Base", "Thunderstorm",
+          "Upstairs, Downstairs")
+
+
 def ready(game):
-    game.wait("the table", lambda: game.logged("state") and game.shows("FLIPSPIRE") and game.shows("Q quit"))
+    game.wait("the menu", lambda: game.logged("menu") and game.shows("F L I P S P I R E") and game.shows("Q quit"))
     time.sleep(0.3)
 
 
@@ -40,13 +44,19 @@ for option, words in (("--version", "Flipspire 1."), ("--help", "pull the plunge
 assert subprocess.run([*command, "--nonsense"], capture_output=True, timeout=60).returncode == 2
 assert subprocess.run([*command], stdin=subprocess.DEVNULL, capture_output=True, timeout=60).returncode == 1  # no terminal
 
-print("--- the table at 80x24")
+print("--- the menu and the first table at 80x24")
 home = new_home()
 game = Game(program, home)
 ready(game)
+print(game.picture())
+for number, name in enumerate(TABLES, 1):
+    assert game.shows(f"{'►' if number == 1 else ' '} {number} {name}"), name
+game.key("down")
+game.wait("the second table chosen by arrow", lambda: game.shows("► 2 The Print Shop"), 5)
+game.choose(1, TABLES[0])
 picture = game.picture()
 print(picture)
-for part in ("LOCAL BEST 0", "Up launches ball 1 of 3", "═══", "║", "│", "╱", "╲", "▼▼▼", "╭", "╰", "●", "━━", "↑ pull", "← → flippers", "DRAIN"):
+for part in ("LOCAL BEST 0", "Up launches ball 1 of 3", "═══", "║", "│", "╱", "╲", "▼▼▼", "╭", "╰", "●", "━━", "↑ pull", "← → flip", "Q quit", "DRAIN"):
     assert part in picture, f"{part} is not on the screen"
 assert "?" not in picture and "\ufffd" not in picture and "â" not in picture
 
@@ -72,6 +82,16 @@ for cols, rows in ((70, 24), (150, 45), (80, 24)):
 assert {k: before[k] for k in "xy"} == {k: game.see()[k] for k in "xy"}, "the ball moved during the pause"
 game.key("space")
 game.wait("the ball rolls on", lambda: game.see()["x"] != before["x"] or game.see()["y"] != before["y"], 5)
+
+print("--- a ball on every other table")
+for number, name in list(enumerate(TABLES, 1))[1:]:
+    game.key("t")
+    game.choose(number, name)
+    game.launch((0.3, 0.6, 0.9)[number % 3])
+    game.wait("the ball on the table", lambda: game.see()["x"] < 52 or game.see()["used"] and not game.see()["ball"], 12)
+    print(game.picture())
+game.key("t")
+game.choose(1, TABLES[0])
 
 print("--- a whole game")
 game.key("r")
@@ -100,6 +120,10 @@ with open(os.path.join(home, FOLDER, "records.json"), encoding="utf-8") as file:
 assert game.shows(f"LOCAL BEST {score}")
 
 
+game.key("t")
+game.wait("the score in the menu", lambda: any("1 Flipspire" in line and f" {score} " in line for line in game.lines()), 5)
+
+
 def quits(game, key):
     game.key(key)
     code, taken = game.ends()
@@ -117,11 +141,12 @@ print("--- ways out")
 quits(game, "esc")
 game = Game(program, home)
 ready(game)
+game.choose(1, TABLES[0])
 assert game.shows(f"LOCAL BEST {score}"), game.picture()
 quits(game, "q")
 game = Game(program, home, env={"LANG": "C"})
 ready(game)
-assert game.shows("═══") and game.shows("●"), "without a language set: " + game.picture()
+assert game.shows("═══") and game.shows("►"), "without a language set: " + game.picture()
 quits(game, "ctrl-c")
 
 
@@ -149,7 +174,7 @@ def closes(what, ignore):
     while time.time() < end:
         if select.select([master], [], [], 0.05)[0]:
             seen += os.read(master, 65536)
-    assert running.poll() is None and b"FLIPSPIRE" in seen, seen
+    assert running.poll() is None and b"F L I P S P I R E" in seen, seen
     start = time.time()
     os.close(master)
     try:

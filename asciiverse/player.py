@@ -16,10 +16,10 @@ import pyte
 WINDOWS = sys.platform == "win32"
 # ncurses asks for the arrows' other codes, and a real terminal then sends those
 ARROW = "\x1b[" if WINDOWS else "\x1bO"
-KEYS = {"up": ARROW + "A", "right": ARROW + "C", "left": ARROW + "D", "esc": "\x1b", "space": " ", "ctrl-c": "\x03"}
+KEYS = {"up": ARROW + "A", "down": ARROW + "B", "enter": "\r", "right": ARROW + "C", "left": ARROW + "D", "esc": "\x1b", "space": " ", "ctrl-c": "\x03"}
 STRAY = re.compile(r"\x1b\][^\x07\x1b]*(?:\x07|\x1b\\)|\x1b\[[<>=][0-9;:]*[a-zA-Z]|\x1b\[[0-9;]*t")
 WHOLE = re.compile(r"\x1b\[[0-9;:<>=?$]*[a-zA-Z]|\x1b\][^\x07]*\x07|\x1b[^\[\]]")
-# the left ends of the flippers and how far they reach (Table in flipspire.py)
+# the hinge of every table's two lower flippers and which way they point (FLIPPERS in physics.py)
 FLIPPERS = {"left": (16, 34, 1), "right": (39, 34, -1)}
 
 
@@ -134,10 +134,11 @@ class Game:
             return re.findall(rf"^\d+ [A-Z]+ {what}\b(.*)$", file.read(), re.M)
 
     def see(self):
-        """The newest state of the table, as numbers."""
+        """The newest state of the table, as numbers; none in the menu."""
         found = {}
         for what in ("table", "state"):
             for line in self.logged(what)[-1:]:
+                found.setdefault("on", re.match(r" on=(\w+)|", line)[1])
                 found.update((key, float(value)) for key, value in re.findall(r"(\w+)=(-?[\d.]+)(?= |$)", line))
         return found
 
@@ -152,6 +153,18 @@ class Game:
                 sys.exit(f"MISSING: {what}")
             time.sleep(0.03)
         print(f"{time.time() - self.started:5.1f} s  {what}", flush=True)
+
+    def choose(self, number, name):
+        """From the menu to a table."""
+        self.wait("the menu", lambda: self.shows("PICK A TABLE") and self.shows("Enter play"), 10)
+        self.key(str(number))
+        self.wait(f"table {number} chosen", lambda: self.shows(f"► {number} {name}"), 5)
+        time.sleep(0.2)
+        before = len(self.logged("table"))
+        self.key("enter")
+        self.wait(name, lambda: len(self.logged("table")) > before and self.shows("FLIPSPIRE | " + name.upper())
+                  and self.shows("↑ pull"), 5)
+        time.sleep(0.3)
 
     def launch(self, power=0.6):
         """Pulls the plunger and lets go near this power."""
