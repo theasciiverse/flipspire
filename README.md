@@ -1,33 +1,69 @@
-## Languages
-
-Works with the Translations app: pick a language there and the table text, messages and help lines switch to it (English, Espanol, Francais, Deutsch). With no Translations app installed it runs in English as usual.
-
-## Run
 # Flipspire
 
-Original fullscreen solo pinball for Linux terminals and SSH. Up arrow pulls the plunger, a second press lets go: the bar shows how hard. Left and right arrows activate the corresponding flippers. Three balls per game, three bumpers, four top targets, gravity, sloping guide rails and local best scores. No network, accounts, API keys, ads, paid unlocks or desktop required.
+Pinball in the terminal: pull the plunger, keep the ball away from the drain, light
+up all four targets. Three balls a game, and your best score stays on the screen.
 
-It is an original simple terminal table, not a reproduction of a real licensed machine or a precision pinball simulator.
+**The game is by Greenisus1: https://github.com/Greenisus1/flipspire**
+
+This is the Asciiverse edition, with new ball physics and a reworked table.
+[PATCHES.md](PATCHES.md) lists everything it changes. The author's own README, with
+the way to install his version on a Raspberry Pi, is
+[README.upstream.md](README.upstream.md).
 
 ## Play
 
-Up pulls the plunger when a ball is ready, Up again lets go. Left/Right pulse flippers for 0.18 seconds; keyboard repeat extends them. Space pauses/resumes, R starts a fresh game, Q or Esc quits. Letter keys accept either casing. Bumpers score 50, top targets 100, all four targets 1000 more. A ball lost in its first seconds comes back once. A ball passing the bottom drain uses one of three balls. After the third ball, the result is saved locally and R starts again.
+    av install flipspire
+    av play flipspire
 
-SSH terminals don't reliably report held key state or simultaneous presses, so short pulses are intentional. Network latency and terminal fonts affect feel. Minimum 70x24; larger terminals recommended. Resize changes only the drawing scale; small windows pause physics. A long pause won't advance the ball on resume.
+It runs on Linux, macOS and Windows and needs a UTF-8 terminal of **70x24 or larger**;
+a larger window gets a larger table. The game is written in Python, but you need none:
+an archive from this repository's releases has everything in it. Keep its files
+together and start `flipspire`.
 
-## Install
+## Controls
 
-Pi App Store -> Games -> Flipspire. Installer auto-adds Python/curses through apt/apk/pacman if missing. No pip or external library. Package-manager installation needs root; unknown distributions stop with instructions. Arch can upgrade the whole system and keeps pacman's normal confirmation prompt.
+| Key | |
+|---|---|
+| Up | pull the plunger; Up again lets go, the bar shows how hard |
+| Left / Right | the flippers: a tap lifts one for 0.18 seconds, holding the key keeps it up |
+| Space | pause |
+| R | new game |
+| Q or Esc | quit |
 
-    bash app-store.sh INSTALL
-    bash app-store.sh RUN
-    python3 flipspire.py --version
-    python3 -m unittest -v
+- A bumper is worth 50 points, a target at the top 100, all four targets 1000 more.
+- A ball lost in its first seconds comes back, once.
+- The nearer to its tip a flipper meets the ball, the harder it hits.
 
-Marker action names accept any casing; Linux filenames/executable names remain case-sensitive. No arbitrary capitalization aliases installed.
+`flipspire --help` lists the keys, `flipspire --version` prints the version.
 
-Records stay in ~/.local/share/flipspire/records.json, private file permissions, atomic replace, symlink refusal. No data leaves the computer. Shared root sessions share the record; concurrent games aren't a synchronized leaderboard. Save failures are shown, not silently claimed saved.
+## Where things are kept
 
-## Tests and license
+One small file, `records.json`, holds the best score and the number of games:
 
-Unit tests for launch/drains/scoring/flippers/walls/records and finite physics, actual fullscreen terminal arrow/pause/quit-restoration checks on Linux. No physical Raspberry Pi or non-Linux test yet. MIT original code, copyright 2026 Greenisus1, no commercial assets.
+- Linux: `~/.local/share/flipspire`, or `$XDG_DATA_HOME/flipspire` if that is set
+- macOS: `~/Library/Application Support/flipspire`
+- Windows: `%LOCALAPPDATA%\flipspire`
+
+The game makes no sound and opens no connections. If Greenisus1's Translations app has
+left a language pack in `~/pi-translations`, the game reads it.
+
+If something goes wrong, `LOG_LEVEL=debug flipspire 2>flipspire.log` keeps a log.
+
+## Run or build from source
+
+With Python 3.11 or newer, and nothing else:
+
+    git clone https://github.com/theasciiverse/flipspire.git
+    cd flipspire
+    python3 flipspire.py
+
+`python3 -m unittest test_flipperduet test_edition` runs the tests (with `pyte`
+installed also the ones that compare pictures), `python3 play_bots.py` plays whole
+games without a screen. `asciiverse/build-linux.sh` (with docker) and
+`asciiverse/build.sh` (macOS, Windows) make the packaged game in `out/`.
+
+## License
+
+MIT, see [LICENSE](LICENSE). The packaged game contains parts of Python and, on Linux
+and macOS, ncurses; their licenses are in `LICENSE-python.txt` and
+`LICENSE-ncurses.txt`.

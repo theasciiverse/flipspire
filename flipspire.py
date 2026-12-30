@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 """Original offline solo pinball for SSH terminals."""
-import curses,json,math,os,random,time
-from pathlib import Path
-from ui import put,run
+import json,math,os,random,time
+from session import data_folder,main,watch
+from ui import curses,put,run
 
 try:
     import pi18n
@@ -11,8 +11,7 @@ except ImportError:
 
 # English UI strings; the Translations app owns every language via ~/pi-translations.
 DEFAULT_STRINGS = {'TITLE': 'FLIPSPIRE | SOLO PINBALL | 3 BALLS', 'HUD': 'SCORE {score} | balls used {used}/3', 'BEST': 'LOCAL BEST {best}', 'LAUNCH': 'Up launches ball {n} of 3', 'PULL': 'Up again lets go', 'SAVE': 'Ball saved! Up launches it again', 'BUMPER': 'Bumper +50 | hits {n}', 'TARGET': 'Top target +100', 'ALL': 'All four targets! +1000', 'FLIPPER': 'Flipper!', 'IN_PLAY': 'Ball in play. Left / Right flippers.', 'GAME_OVER': 'GAME OVER | Score {score}', 'OVER_TAIL': ' | R restart', 'SAVED': 'Record saved locally.', 'NOT_SAVED': 'Record not saved (storage unavailable).', 'DRAIN': 'DRAIN', 'RESIZE': 'Resize to 70x24. Physics paused. Q quits.', 'PAUSED': 'PAUSED', 'CONTROLS': '↑ pull, ↑ let go | ← → flippers | Space pause | R restart | Q quit', 'NOTE': 'A tap lifts a flipper for 0.18 s, key repeat keeps it up.'}
-VERSION='1.0.0'
-RECORDS=Path.home()/'.local/share/flipspire/records.json'
+RECORDS=data_folder()/'records.json'
 class Flipper:
  """A bat that really swings: the ball gets the speed of the spot it touches."""
  LENGTH=10;TURN=.31;SPEED=7.0;THICK=.5
@@ -99,18 +98,23 @@ class Table:
   if self.still>3 and not held:self.still=0;self.vx=(8 if self.x<27.5 else -8)*self.random.uniform(.8,1.5);self.vy=-16
   if self.y>41:self.drain()
 
+CACHE={}
 def load_records():
+ """The records, read from disk only the first time and after a save: the screen asks in every frame."""
+ if CACHE.get('path')!=RECORDS:CACHE.update(path=RECORDS,data=read_records())
+ return CACHE['data']
+def read_records():
  try:
   if RECORDS.is_symlink():return {}
-  data=json.loads(RECORDS.read_text());return data if isinstance(data,dict) else {}
+  data=json.loads(RECORDS.read_text(encoding='utf-8'));return data if isinstance(data,dict) else {}
  except (OSError,ValueError):return {}
 def save_records(table):
  try:
-  if any(p.is_symlink() for p in [RECORDS]+list(RECORDS.parents)):return False
-  RECORDS.parent.mkdir(parents=True,exist_ok=True,mode=0o700);old=load_records();data={'best':max(max(table.scores),int(old.get('best',0))),'matches':int(old.get('matches',0))+1}
-  tmp=RECORDS.with_suffix('.tmp');fd=os.open(tmp,os.O_WRONLY|os.O_CREAT|os.O_TRUNC|os.O_NOFOLLOW,0o600)
+  if RECORDS.is_symlink() or not RECORDS.is_absolute():return False
+  RECORDS.parent.mkdir(parents=True,exist_ok=True,mode=0o700);old=read_records();data={'best':max(max(table.scores),int(old.get('best',0))),'matches':int(old.get('matches',0))+1}
+  tmp=RECORDS.with_suffix('.tmp');fd=os.open(tmp,os.O_WRONLY|os.O_CREAT|os.O_TRUNC|getattr(os,'O_NOFOLLOW',0),0o600)
   with os.fdopen(fd,'w') as f:json.dump(data,f)
-  tmp.replace(RECORDS);return True
+  tmp.replace(RECORDS);CACHE.clear();return True
  except (OSError,ValueError,TypeError):return False
 
 def loop(s):
@@ -131,6 +135,7 @@ def loop(s):
   left=now<left_until;right=now<right_until
   if w<70 or h<24:put(s,2,2,S['RESIZE']);s.refresh();continue
   if not paused and not g.over:g.step(dt,left,right);trail=(trail+[(g.x,g.y)])[-6:]
+  watch(g,paused,(h,w))
   if g.over and not recorded:note=S['SAVED'] if save_records(g) else S['NOT_SAVED'];recorded=True
   boardw=min(w-6,(h-8)*3);boardh=h-8;ox=(w-boardw)//2;oy=4
   def pos(x,y):return oy+round(y/40*(boardh-1)),ox+round(x/60*(boardw-1))
@@ -160,7 +165,4 @@ def loop(s):
   put(s,h-3,2,note or g.message,color(3))
   put(s,h-2,2,S['CONTROLS'])
   put(s,h-1,2,S['NOTE'],color(1));s.refresh()
-if __name__=='__main__':
- import sys
- if '--version' in sys.argv:print(VERSION)
- else:raise SystemExit(run(loop))
+if __name__=='__main__':raise SystemExit(main(lambda:run(loop)))

@@ -1,0 +1,7 @@
+__pycache__/
+*.py[cod]
+
+# the packaged build
+/build/
+/out/
+/dist/

@@ -9,17 +9,26 @@ app is not installed, or no pack exists for the current language, the app's
 built-in English defaults are used - every app still runs zero-setup.
 Do not edit the generated JSON by app code; only the Translations app writes it.
 """
-import json, os
+import json, os, string
 
 DIR = os.environ.get("PI18N_DIR") or os.path.expanduser("~/pi-translations")
 
 def current_language():
     try:
-        with open(os.path.join(DIR, "language")) as fh:
+        with open(os.path.join(DIR, "language"), encoding="utf-8") as fh:
             lang = fh.read().strip().lower()
             return lang or "en"
-    except OSError:
+    except (OSError, ValueError):
         return "en"
+
+def fits(text, default):
+    """Whether a translation can take the place of the English: no unknown {names}, no stray braces."""
+    names = {name for _, name, _, _ in string.Formatter().parse(default) if name}
+    try:
+        text.format(**dict.fromkeys(names, 0))
+        return True
+    except (ValueError, LookupError, AttributeError, TypeError):
+        return False
 
 def load(app, defaults):
     """Return {KEY: text} for the current language, falling back to defaults."""
@@ -28,12 +37,12 @@ def load(app, defaults):
     if lang == "en":
         return out
     try:
-        with open(os.path.join(DIR, app + ".json")) as fh:
+        with open(os.path.join(DIR, app + ".json"), encoding="utf-8") as fh:
             data = json.load(fh)
         if data.get("lang") == lang:
             for k, v in data.get("strings", {}).items():
-                if k in out and isinstance(v, str) and v:
+                if k in out and isinstance(v, str) and v and fits(v, defaults[k]):
                     out[k] = v
-    except (OSError, ValueError):
+    except (OSError, ValueError, AttributeError):
         pass
     return out
