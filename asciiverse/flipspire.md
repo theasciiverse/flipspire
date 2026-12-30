@@ -37,7 +37,7 @@ Three balls make a game, and a game takes a minute or two, which is just long en
 
 ## History
 
-Greenisus1 makes things for the Raspberry Pi, all sorts of things, and gives them away in a homemade app store: podcast players, sticky notes, a floppy disk that flaps its way through pipes. Flipspire joined them in October 2026. It was made for a screen of plain text and a connection over SSH, where a terminal can't tell a game that you're *holding* a key. That's why a tap gives you one short, crisp flip, and why timing is everything. That was the first table; the other seven were built on it in December.
+Greenisus1 makes things for the Raspberry Pi, all sorts of things, and gives them away in a homemade app store: podcast players, sticky notes, a floppy disk that flaps its way through pipes. Flipspire was one of the very first, in October 2026. It was made for a screen of plain text and a connection over SSH, where a terminal can't tell a game that you're *holding* a key. That's why a tap gives you one short, crisp flip, and why timing is everything. That was the first table; the other seven were built on it in December.
 
 ## Credits
 
